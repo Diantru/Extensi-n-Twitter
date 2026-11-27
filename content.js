@@ -11,9 +11,9 @@ function extraerDatos(article) {
     const nombre = article.querySelector('[data-testid="User-Name"] span')?.textContent?.trim() || handle;
 
     //Texto de la publicación (ignora el texto de un tweet citado)
-    const texto = [...article.querySelectorAll('[data-testid="tweetText"]')].find((el) => !el.closest('div[role="link]'))?.innerText?.trim() || "";
+    const texto = [...article.querySelectorAll('[data-testid="tweetText"]')].find((el) => !el.closest('div[role="link"]'))?.innerText?.trim() || "";
 
-    const imagenes = [...article.querySelectorAll('img[src*="pbs.twing.com/media/"]')].filter((img) => !img.closest('div[role="link"]')).map((img) => {
+    const imagenes = [...article.querySelectorAll('img[src*="pbs.twimg.com/media/"]')].filter((img) => !img.closest('div[role="link"]')).map((img) => {
         const u = new URL(img.src);
         u.searchParams.set("name", "orig"); //máxima calidad
         return u.toString();

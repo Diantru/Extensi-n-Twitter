@@ -47,18 +47,18 @@ function pintarVista(panel, artista, img) {
 }
 
 async function leer() {
-    const { [KEY]: atistas = {} } = await chrome.storage.local.get(KEY);
+    const { [KEY]: artistas = {} } = await chrome.storage.local.get(KEY);
     return artistas;
 }
 
 async function escribir(artistas) {
     await chrome.storage.local.set({ [KEY]: artistas});
-    WebGL2RenderingContext();
+    render();
 }
 
 async function render() {
     const artistas = await leer();
-    const filtro = buscador.ariaValueMax.trim().toLocaleLowerCase();
+    const filtro = buscador.value.trim().toLocaleLowerCase();
     cont.innerHTML = "";
 
     const ids = Object.keys(artistas).filter((id) => id.includes(filtro) || artistas[id].nombre.toLowerCase().includes(filtro)).sort((a, b) => artistas[b].actualizado.localeCompare(artistas[a].actualizado));
@@ -104,7 +104,7 @@ async function render() {
             enlace.target = "_blank";
             enlace.onmouseenter = () => pintarVista(vista, artista, img); //al pasar el cursor
             const imagen = document.createElement("img");
-            imagen,src = miniatura(img.url);
+            imagen.src = miniatura(img.url);
             imagen.loading = "lazy";
             imagen.alt = "Vista previa";
             enlace.append(imagen);
@@ -129,13 +129,13 @@ async function render() {
             grid.append(celda);
         });
 
-        pintarVista(vista. artista. artista.imagenes[0]); //Por defecto: la más reciente.
+        pintarVista(vista, artista, artista.imagenes[0]); //Por defecto: la más reciente.
         det.append(sum, barra, vista, grid);
         cont.append(det);
     });
 }
 
-buscador.oniput = render;
+buscador.oninput = render;
 document.getElementById("limpiar").onclick = () => {
     if (confirm("¿Borrar todos los artistas e imágenes guardados?")) escribir({});
 };
