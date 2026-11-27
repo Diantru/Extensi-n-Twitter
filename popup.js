@@ -140,3 +140,9 @@ document.getElementById("limpiar").onclick = () => {
     if (confirm("¿Borrar todos los artistas e imágenes guardados?")) escribir({});
 };
 render();
+
+const chkDescargar = document.getElementById("descargar");
+chrome.storage.local.get("config").then(({ config = { descargar: true } }) => {
+    chkDescargar.checked = config.descargar;
+});
+chkDescargar.onchange = () => chrome.storage.local.set({ config: { descargar: chkDescargar.checked } });

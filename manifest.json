@@ -3,7 +3,7 @@
     "name": "X: imágenes por artista",
     "version": "2.0",
     "description": "Al dar Me Gusta o Guardar a un post de X en imágenes, las guarda agrupadas por artista.",
-    "permissions": ["storage"],
+    "permissions": ["storage", "downloads"],
     "background": { "service_worker": "background.js"},
     "content_scripts": [
         {
