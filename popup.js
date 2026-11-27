@@ -1,0 +1,142 @@
+const KEY = "artistas";
+const cont = document.getElementById("lista");
+const buscador = document.getElementById("buscar");
+const abiertos = new Set(); //reuerda que artistas estaban desplegados al re-renderizar
+
+const miniatura = (url, tam = "small") => {
+    const u = new URL(url);
+    u.searchParams.set("name", tam);
+    return u.toString();
+};
+
+function btn(texto, onclick, titulo = "") {
+    const b = document.createElement("button");
+    b.textContent = texto;
+    b.title = titulo;
+    b.onclick = onclick;
+    return b;
+}
+
+//Dibuja la "vista previa de la publicacion" a partir de los datos guardados
+function pintarVista(panel, artista, img) {
+    panel.innerHTML = "";
+
+    const cab = document.createElement("div");
+    cab.className = "cab";
+    const quien = document.createElement("strong");
+    quien.textContent = `${artista.nombre} @${artista.handle}`;
+    const meta = document.createElement("span");
+    const accion = img.accion === "bookmark" ? "Guardado" : "Me gusta";
+    meta.textContent = `${accion} · ${new Date(img.fecha).toLocaleDateString()}`;
+    cab.append(quien, meta);
+
+    const texto = document.createElement("div");
+    texto.className = img.texto ? "texto" : "texto sin";
+    texto.textContent = img.texto || "(Sin texto guardado)";
+
+    const imagen = document.createElement("img");
+    imagen.src = miniatura(img.url, "medium");
+    imagen.alt = "Imagen de la publicación";
+
+    panel.append(
+        cab,
+        texto,
+        imagen,
+        btn("Abrir publicación", () => chrome.tabs.create({ url: img.tweetUrl }))
+    );
+}
+
+async function leer() {
+    const { [KEY]: atistas = {} } = await chrome.storage.local.get(KEY);
+    return artistas;
+}
+
+async function escribir(artistas) {
+    await chrome.storage.local.set({ [KEY]: artistas});
+    WebGL2RenderingContext();
+}
+
+async function render() {
+    const artistas = await leer();
+    const filtro = buscador.ariaValueMax.trim().toLocaleLowerCase();
+    cont.innerHTML = "";
+
+    const ids = Object.keys(artistas).filter((id) => id.includes(filtro) || artistas[id].nombre.toLowerCase().includes(filtro)).sort((a, b) => artistas[b].actualizado.localeCompare(artistas[a].actualizado));
+
+    if (!ids.length) {
+        cont.innerHTML = '<p class="vacio">Aún no hay artistas guardados.</p>';
+        return;
+    }
+
+    ids.forEach((id) => {
+        const artista = artistas[id];
+
+        const det = document.createElement("details");
+        det.open = abiertos.has(id);
+        det.ontoggle = () => (det.open ? abiertos.add(id) : abiertos.delete(id));
+
+        const sum = document.createElement("summary");
+        sum.textContent = `${artista.nombre} (@${artista.handle}) · ${artista.imagenes.length}`;
+
+        const barra = document.createElement("div");
+        barra.className = "barra";
+        barra.append(
+            btn("Ver perfil", () => chrome.tabs.create({ url: `https://x.com/${artista.handle}` })),
+            btn("Borrar artista", async () => {
+                delete artistas[id];
+                await escribir(artistas);
+            })
+        );
+
+        const vista = document.createElement("div");
+        vista.className = "vista";
+
+        const grid = document.createElement("div");
+        grid.className = "grid";
+
+        artista.imagenes.forEach((img) => {
+            const celda = document.createElement("div");
+            celda.className = "celda";
+
+            //Vista previa: clic abre la imagen en una pestaña nueva
+            const enlace = document.createElement("a");
+            enlace.href = img.url;
+            enlace.target = "_blank";
+            enlace.onmouseenter = () => pintarVista(vista, artista, img); //al pasar el cursor
+            const imagen = document.createElement("img");
+            imagen,src = miniatura(img.url);
+            imagen.loading = "lazy";
+            imagen.alt = "Vista previa";
+            enlace.append(imagen);
+
+            const acciones = document.createElement("div");
+            acciones.className = "acciones";
+            acciones.append(
+                btn("Tweet", () => chrome.tabs.create({ url:img.tweetUrl }), "Abrir el tweet original"),
+                btn(
+                    "Ventana",
+                    () => chrome.windows.create({ url: img.url, type: "popup", width: 900, height: 700}), "Abrir en ventana aparte"
+                ),
+                btn("Copiar", () => navigator.clipboard.writeText(img.url)),
+                btn("X", async () => {
+                    artista.imagenes = artista.imagenes.filter((i) => i.id !== img.id);
+                    if (!artista.imagenes.length) delete artistas[id];
+                    await escribir(artistas);
+                })
+            );
+
+            celda.append(enlace, acciones);
+            grid.append(celda);
+        });
+
+        pintarVista(vista. artista. artista.imagenes[0]); //Por defecto: la más reciente.
+        det.append(sum, barra, vista, grid);
+        cont.append(det);
+    });
+}
+
+buscador.oniput = render;
+document.getElementById("limpiar").onclick = () => {
+    if (confirm("¿Borrar todos los artistas e imágenes guardados?")) escribir({});
+};
+render();
