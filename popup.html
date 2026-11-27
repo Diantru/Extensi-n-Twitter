@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: system-ui, sans-serif; width: 440px; margin: 0; padding: 10px; }
+        .top { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+        #buscar { flex: 1; padding: 4px 6px; }
+        #lista { max-height: 480px; overflow-y: auto; }
+        details { border: 1px solid #ddd; border-radius: 6px; margin-bottom: 6px; padding: 4px 8px; }
+        summary { cursor: pointer; font-size: 13px; padding: 4px 0; }
+        .barra { display: flex; gap: 4px; margin: 4px 0 8px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-bottom: 6px; }
+        .celda { display: flex; flex-direction: column; gap: 3px; }
+        .celda a { display: block; height: 100px; border: 1px solid #ccc; border-radius: 6px;
+                    overflow: hidden; background: #f4f4f4; }
+        .celda img { width: 100%; height: 100%; object-fit: cover; }
+        .acciones { display: flex; gap: 2px; flex-wrap: wrap; }
+        button { cursor: pointer; font-size: 10px; }
+        .vacio { color: #777; font-size: 13px; }
+        .vista { border: 1px solid #ddd; border: 8px; padding: 8px; margin-bottom: 8px; background: #fafafa; font-size: 12px; }
+        .vista .cab { display: flex; justify-content: space-between; gap: 6px; color: #555; font-size: 11px; margin-bottom: 4px; }
+        .vista .texto { white-space: pre-wrap; max-height: 90px; overflow-y: auto; margin: 4px 0 6px; }
+        .vista .sin { color: #999; font-style: italic; }
+        .vista img { width: 100%; max-height: 170px; object-fit: contain; background: #eee; border-radius: 6px; margin-bottom: 6px; }
+    </style>
+</head>
+<body>
+    <div class="top">
+        <input id="buscar" type="search" placeholder="Buscar artista...">
+        <button id="limpiar">Borrar todo</button>
+    </div>
+    <div id="lista"></div>
+    <script src="popup.js"></script>
+</body>
+</html>
