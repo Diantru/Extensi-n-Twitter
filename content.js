@@ -1,0 +1,30 @@
+//Extrae del tweet (article) el autor y las imágenes
+function extraerDatos(article) {
+    //El primer <time> enlace a /status/ pertenece al tweet principal (no al citado)
+    const enlaceTweet = article.querySelector('a[href*="/status/"] time')?.closest("a");
+    if(!enlaceTweet) return null;
+
+    const m = new URL(enlaceTweet.href).pathname.match(/^\/([^/]+)\/status\/(\d+)/);
+    if (!m) return null;
+    const [, handle, tweetId] = m;
+
+    const nombre = article.querySelector('[data-testid="User-Name"] span')?.textContent?.trim() || handle;
+
+    //Texto de la publicación (ignora el texto de un tweet citado)
+    const texto = [...article.querySelectorAll('[data-testid="tweetText"]')].find((el) => !el.closest('div[role="link]'))?.innerText?.trim() || "";
+
+    const imagenes = [...article.querySelectorAll('img[src*="pbs.twing.com/media/"]')].filter((img) => !img.closest('div[role="link"]')).map((img) => {
+        const u = new URL(img.src);
+        u.searchParams.set("name", "orig"); //máxima calidad
+        return u.toString();
+    });
+
+    return {
+        handle,
+        nombre,
+        texto,
+        tweetId,
+        tweetUrl: `https://x.com/${handle}/status/${tweetId}`,
+        imagenes
+    };
+}
