@@ -28,3 +28,26 @@ function extraerDatos(article) {
         imagenes
     };
 }
+
+//Delegación de eventos en fase de captura: se ejecuta ANTES de que X cambie
+//el botón de "like" a "unlike", así sabemos que fue un Me gusta de nuevo.
+document.addEventListener(
+    "click",
+    (e) => {
+        const boton = e.target.closest('[data-testid="like"], [data-testid="bookmark"]');
+        if (!boton) return;
+
+        const article = boton.closest('article[data-testid="tweet"]');
+        if (!article) return;
+
+        const datos = extraerDatos(article);
+        if (!datos || !datos.imagenes.length) return;
+
+        chrome.runtime.sendMessage({
+            tipo: "guardar",
+            accion: boton.getAttribute("data-testid"), //"like" o "bookmark"
+            ...datos
+        });
+    },
+    true
+);
