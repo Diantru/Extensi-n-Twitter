@@ -28,6 +28,16 @@
 <body>
     <div class="top">
         <input id="buscar" type="search" placeholder="Buscar artista...">
+        <select id="orden", title="Ordenar por">
+            <option value="reciente">Más reciente</option>
+            <option value="antiguo">Más antiguo</option>
+            <option value="nombre-asc">Nombre (A-Z)</option>
+            <option value="nombre-desc">Nombre (Z-A)</option>
+            <option value="handle-asc">Usuario @ (A-Z)</option>
+            <option value="handle-desc">Usuario @ (A-Z)</option>
+            <option value="cantidad-desc">Más imágenes primero</option>
+            <option value="cantidad-asc">Menos imágenes primero</option>
+        </select>
         <button id="limpiar">Borrar todo</button>
         <label style="font-size:11px"><input type="checkbox" id="descargar">Descargar</label>
     </div>
