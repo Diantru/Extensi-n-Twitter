@@ -2,11 +2,22 @@ const KEY = "artistas";
 const cont = document.getElementById("lista");
 const buscador = document.getElementById("buscar");
 const abiertos = new Set(); //reuerda que artistas estaban desplegados al re-renderizar
+const selOrden = document.getElementById("orden");
 
 const miniatura = (url, tam = "small") => {
     const u = new URL(url);
     u.searchParams.set("name", tam);
     return u.toString();
+};
+
+const ORDENES = {
+    reciente: (A, B) => B.actualizado.localeCompare(A.actualizado),
+    antiguo: (A, B) => A.actualizado.localeCompare(B.actualizado),
+    "nombre-asc": (A, B) => A.nombre.localeCompare(B.nombre, "es", { sensitivity: "base "}),
+    "nombre-desc": (A, B) => B.nombre.localeCompare(A.nombre, "es", { sensitivity: "base"}),
+    "handle-asc": (A, B) => A.handle.localeCompare(B.handle, "es", { sensitivity: "base"}),
+    "cantidad-desc": (A, B) => B.imagenes.length - A.imagenes.length || A.nombre.localeCompare(B.nombre, "es"),
+    "cantidad-asc": (A, B) => A.imagenes.length - B.imagenes.length || A.nombre.localeCompare(B.nombre, "es")
 };
 
 function btn(texto, onclick, titulo = "") {
@@ -60,8 +71,11 @@ async function render() {
     const artistas = await leer();
     const filtro = buscador.value.trim().toLocaleLowerCase();
     cont.innerHTML = "";
-
-    const ids = Object.keys(artistas).filter((id) => id.includes(filtro) || artistas[id].nombre.toLowerCase().includes(filtro)).sort((a, b) => artistas[b].actualizado.localeCompare(artistas[a].actualizado));
+    
+    const comparar = ORDENES[selOrden.value] || ORDENES.reciente;
+    const ids = Object.keys(artistas)
+    .filter((id) => id.includes(filtro) || artistas[id].nombre.toLowerCase().includes(filtro))
+    .sort((a, b) => comparar(artistas[a], artistas[b]));
 
     if (!ids.length) {
         cont.innerHTML = '<p class="vacio">Aún no hay artistas guardados.</p>';
@@ -139,7 +153,16 @@ buscador.oninput = render;
 document.getElementById("limpiar").onclick = () => {
     if (confirm("¿Borrar todos los artistas e imágenes guardados?")) escribir({});
 };
-render();
+
+chrome.storage.local.get("orden").then(({ orden = "reciente "}) => {
+    selOrden.value = orden;
+    render();
+});
+
+selOrden.onchange = () => {
+    chrome.storage.local.set({ orden:selOrden.value });
+    render();
+};
 
 const chkDescargar = document.getElementById("descargar");
 chrome.storage.local.get("config").then(({ config = { descargar: true } }) => {
