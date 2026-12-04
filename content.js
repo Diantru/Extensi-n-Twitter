@@ -10,6 +10,12 @@ function extraerDatos(article) {
 
     const nombre = article.querySelector('[data-testid="User-Name"] span')?.textContent?.trim() || handle;
 
+    //Foto de perfil del artista (ignora la de un tweet citado)
+    const avatar = 
+        [...article.querySelectorAll('[data-testid="Tweet-User-Avatar"] img')]
+        .find((img) => !img.closest('div[role="link"]') && img.src.includes("profile_images"))
+        ?.src.replace("_normal", "_bigger") || "";
+
     //Texto de la publicación (ignora el texto de un tweet citado)
     const texto = [...article.querySelectorAll('[data-testid="tweetText"]')].find((el) => !el.closest('div[role="link"]'))?.innerText?.trim() || "";
 
@@ -22,6 +28,7 @@ function extraerDatos(article) {
     return {
         handle,
         nombre,
+        avatar,
         texto,
         tweetId,
         tweetUrl: `https://x.com/${handle}/status/${tweetId}`,
