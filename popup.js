@@ -13,7 +13,7 @@ const miniatura = (url, tam = "small") => {
 const ORDENES = {
     reciente: (A, B) => B.actualizado.localeCompare(A.actualizado),
     antiguo: (A, B) => A.actualizado.localeCompare(B.actualizado),
-    "nombre-asc": (A, B) => A.nombre.localeCompare(B.nombre, "es", { sensitivity: "base "}),
+    "nombre-asc": (A, B) => A.nombre.localeCompare(B.nombre, "es", { sensitivity: "base"}),
     "nombre-desc": (A, B) => B.nombre.localeCompare(A.nombre, "es", { sensitivity: "base"}),
     "handle-asc": (A, B) => A.handle.localeCompare(B.handle, "es", { sensitivity: "base"}),
     "cantidad-desc": (A, B) => B.imagenes.length - A.imagenes.length || A.nombre.localeCompare(B.nombre, "es"),
