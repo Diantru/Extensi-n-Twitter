@@ -31,13 +31,14 @@ async function descargar(url, handle, tweetId, indice) {
     }
 }
 
-async function guardar({ handle, nombre, texto, tweetId, tweetUrl, imagenes, accion }) {
+async function guardar({ handle, nombre, avatar, texto, tweetId, tweetUrl, imagenes, accion }) {
     const { [KEY]: artistas = {} } = await chrome.storage.local.get(KEY);
     const config = await obtenerConfig();
 
     const id = handle.toLowerCase();
     const artista = artistas[id] || { handle, nombre, imagenes: [] };
     artista.nombre = nombre; //Por si el artista cambió su nombre visible
+    if (avatar) artista.avatar = avatar;
 
     for (const [i, url] of imagenes.entries()) {
         const mediaId = new URL(url).pathname; //identifica la imagen sin parámetros
