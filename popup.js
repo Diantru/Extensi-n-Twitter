@@ -1,14 +1,16 @@
 const KEY = "artistas";
 const cont = document.getElementById("lista");
 const buscador = document.getElementById("buscar");
-const abiertos = new Set(); //reuerda que artistas estaban desplegados al re-renderizar
 const selOrden = document.getElementById("orden");
+const chkDescargar = document.getElementById("descargar");
+const stats = document.getElementById("stats");
+const abiertos = new Set(); //reuerda que artistas estaban desplegados al re-renderizar
 
-const miniatura = (url, tam = "small") => {
-    const u = new URL(url);
-    u.searchParams.set("name", tam);
-    return u.toString();
-};
+//Si se abre como pestaña completa (popup.html?pagina=1) usa todo el espacio
+if (new URLSearchParams(location.search).has("pagina")) {
+    document.body.classList.add("pagina");
+    document.getElementById("pestana").hidden = true;
+}
 
 const ORDENES = {
     reciente: (A, B) => B.actualizado.localeCompare(A.actualizado),
@@ -20,41 +22,83 @@ const ORDENES = {
     "cantidad-asc": (A, B) => A.imagenes.length - B.imagenes.length || A.nombre.localeCompare(B.nombre, "es")
 };
 
-function btn(texto, onclick, titulo = "") {
-    const b = document.createElement("button");
-    b.textContent = texto;
+const miniatura = (url, tam = "small") => {
+    const u = new URL(url);
+    u.searchParams.set("name", tam);
+    return u.toString();
+};
+
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+//Crea un elemento con clase y texto (el texto va con textContent, nunca como HTML)
+function el(tag, clase = "", texto = "") {
+    const e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto) e.textContent = texto;
+    return e;
+}
+
+function btn(texto, onclick, clase = "btn", titulo = "") {
+    const b = el("button", clase, texto);
     b.title = titulo;
     b.onclick = onclick;
     return b;
 }
 
+//Foto de perfil redonda; si no hay (o falla) muestra la inicial del @usuario
+function avatar(artista, chico = false) {
+    const caja = el("div", chico ? "avatar chico" : "avatar");
+    const inicial = () => (caja.textContent = artista.handle[0].toUpperCase());
+    if (artista.avatar) {
+        img.src = artista.avatar;
+        img.alt = "";
+        img.onerror = () => {
+            img.remove();
+            inicial();
+        };
+        caja.append(img);
+    } else {
+        inicial();
+    }
+    return caja;
+}
+
+function bloqueNombre(artista) {
+    const quien = el("div", "quien");
+    quien.append(el("span", "nombre", artista.nombre), el("span", "handle", `@${artista.handle}`));
+    return quien;
+}
+
 //Dibuja la "vista previa de la publicacion" a partir de los datos guardados
 function pintarVista(panel, artista, img) {
     panel.innerHTML = "";
+    const esBookmark = img.accion === "bookmark";
 
-    const cab = document.createElement("div");
-    cab.className = "cab";
-    const quien = document.createElement("strong");
-    quien.textContent = `${artista.nombre} @${artista.handle}`;
-    const meta = document.createElement("span");
-    const accion = img.accion === "bookmark" ? "Guardado" : "Me gusta";
-    meta.textContent = `${accion} · ${new Date(img.fecha).toLocaleDateString()}`;
-    cab.append(quien, meta);
-
-    const texto = document.createElement("div");
-    texto.className = img.texto ? "texto" : "texto sin";
-    texto.textContent = img.texto || "(Sin texto guardado)";
-
-    const imagen = document.createElement("img");
-    imagen.src = miniatura(img.url, "medium");
-    imagen.alt = "Imagen de la publicación";
-
-    panel.append(
-        cab,
-        texto,
-        imagen,
-        btn("Abrir publicación", () => chrome.tabs.create({ url: img.tweetUrl }))
+    const cab = el("div", "vista-cab");
+    cab.append(
+        avatar(artista, true),
+        bloqueNombre(artista),
+        el("span", `chip ${esBookmark ? "bookmark" : "like"}`, esBookmark ? "Guardado" : "Me gusta")
     );
+
+    const texto = el("p", img.texto ? "texto" : "texto sin", img.texto || "(Sin texto guardado)");
+
+    const foto = el("img", "foto");
+    foto.src = miniatura(img.url, "medium");
+    foto.alt = "Imagen de la publicación";
+
+    const fecha = new Date(img.fecha).toLocaleDateString("es", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    });
+    const pie = el("div", "vista-pie");
+    pie.append(
+        el("span", "", fecha),
+        btn("Abrir publicación", () => chrome.tabs.create({ url: img.tweetUrl }), "btn azul")
+    );
+
+    panel.append(cab, texto, foto, pie);
 }
 
 async function leer() {
@@ -62,15 +106,19 @@ async function leer() {
     return artistas;
 }
 
+//Solo guarda: el redibujado lo dispara chrome.storage.onChanged (ver al final)
 async function escribir(artistas) {
     await chrome.storage.local.set({ [KEY]: artistas});
-    render();
 }
 
 async function render() {
     const artistas = await leer();
-    const filtro = buscador.value.trim().toLocaleLowerCase();
+    const filtro = buscador.value.trim().toLowerCase();
     cont.innerHTML = "";
+
+    const total = Object.keys(artistas).length;
+    const totalImg = Object.values(artistas).reduce((suma, a) => suma + a.imagenes.length, 0);
+    stats.textContent = `${plural(total, "artista", "artistas")} · ${plural(totalImg, "imagen", "imágenes")}`;
     
     const comparar = ORDENES[selOrden.value] || ORDENES.reciente;
     const ids = Object.keys(artistas)
@@ -78,94 +126,122 @@ async function render() {
     .sort((a, b) => comparar(artistas[a], artistas[b]));
 
     if (!ids.length) {
-        cont.innerHTML = '<p class="vacio">Aún no hay artistas guardados.</p>';
+        cont.append(el("p", "vacio", total ? "Sin resultados." : "Aún no hay artistas guardados"));
         return;
     }
 
     ids.forEach((id) => {
         const artista = artistas[id];
+        const n = artista.imagenes.length;
 
-        const det = document.createElement("details");
+        const det = el("details", "artista");
         det.open = abiertos.has(id);
         det.ontoggle = () => (det.open ? abiertos.add(id) : abiertos.delete(id));
 
-        const sum = document.createElement("summary");
-        sum.textContent = `${artista.nombre} (@${artista.handle}) · ${artista.imagenes.length}`;
+        const sum = el("summary");
+        sum.append(avatar(artista), bloqueNombre(artista), el("span", "contador", plural(n, "imagen", "imágenes")));
 
-        const barra = document.createElement("div");
-        barra.className = "barra";
+        const detalle = el("div", "detalle");
+
+        const barra = el("div", "barra");
         barra.append(
             btn("Ver perfil", () => chrome.tabs.create({ url: `https://x.com/${artista.handle}` })),
-            btn("Borrar artista", async () => {
-                delete artistas[id];
-                await escribir(artistas);
-            })
+            btn(
+                "Borrar artista",
+                async () => {
+                    if (!confirm(`¿Quitar a @${artista.handle} y sus ${n} imágenes de la lista?`)) return;
+                    delete artistas[id];
+                    await escribir(artistas);
+                },
+                "btn peligro"
+            )
         );
 
-        const vista = document.createElement("div");
-        vista.className = "vista";
-
-        const grid = document.createElement("div");
-        grid.className = "grid";
+        const vista = el("div", "vista");
+        const grid = el("div", "grid");
 
         artista.imagenes.forEach((img) => {
-            const celda = document.createElement("div");
-            celda.className = "celda";
+            const celda = el("div", "celda");
 
-            //Vista previa: clic abre la imagen en una pestaña nueva
-            const enlace = document.createElement("a");
+            //Miniatura: clic abre la imagen; al pasar el cursor actualiza la vista previa
+            const enlace = el("a");
             enlace.href = img.url;
             enlace.target = "_blank";
-            enlace.onmouseenter = () => pintarVista(vista, artista, img); //al pasar el cursor
-            const imagen = document.createElement("img");
+            enlace.onmouseenter = () => pintarVista(vista, artista, img);
+            const imagen = el("img");
             imagen.src = miniatura(img.url);
             imagen.loading = "lazy";
             imagen.alt = "Vista previa";
+            imagen.onerror = () => {
+                enlace.classList.add("roto");
+                enlace.textContent = "Sin vista previa";
+            };
             enlace.append(imagen);
 
-            const acciones = document.createElement("div");
-            acciones.className = "acciones";
+            const acciones = el("div", "acciones");
             acciones.append(
-                btn("Tweet", () => chrome.tabs.create({ url:img.tweetUrl }), "Abrir el tweet original"),
+                btn("↗", () => chrome.tabs.create( { url: img.tweetUrl}), "icono", "Abrir el tweet original"),
                 btn(
-                    "Ventana",
-                    () => chrome.windows.create({ url: img.url, type: "popup", width: 900, height: 700}), "Abrir en ventana aparte"
+                    "⧉",
+                    () => chrome.windows.create({ url: img.url , type: "popup", width: 900, height: 700 }),
+                    "icono",
+                    "Abrir en ventana aparte"   
                 ),
-                btn("Copiar", () => navigator.clipboard.writeText(img.url)),
-                btn("X", async () => {
-                    artista.imagenes = artista.imagenes.filter((i) => i.id !== img.id);
-                    if (!artista.imagenes.length) delete artistas[id];
-                    await escribir(artistas);
-                })
+                btn("🔗", () => navigator.clipboard.writeText(img.url), "icono", "Copiar enlace de la imagen"),
+                btn(
+                    "✕",
+                    async () => {
+                        artista.imagenes = artista.imagenes.filter((i) => i.id !== img.id);
+                        if (!artista.imagenes.length) delete artistas[id];
+                        await escribir(artistas);
+                    },
+                    "icono peligro",
+                    "Quitar de la lista"
+                )
             );
 
             celda.append(enlace, acciones);
+            if (img.archivo) celda.append(el("span", "badge", "⬇")); //Ya descargada
             grid.append(celda);
         });
 
-        pintarVista(vista, artista, artista.imagenes[0]); //Por defecto: la más reciente.
-        det.append(sum, barra, vista, grid);
+        pintarVista(vista, artista, artista.imagenes[0]); //Por defecto: La más reciente
+        detalle.append(barra, vista, grid);
+        det.append(sum, detalle);
         cont.append(det);
     });
 }
 
 buscador.oninput = render;
-document.getElementById("limpiar").onclick = () => {
-    if (confirm("¿Borrar todos los artistas e imágenes guardados?")) escribir({});
-};
-
-chrome.storage.local.get("orden").then(({ orden = "reciente "}) => {
-    selOrden.value = orden;
-    render();
-});
 
 selOrden.onchange = () => {
-    chrome.storage.local.set({ orden:selOrden.value });
+    chrome.storage.local.set({ orden: selOrden.value });
     render();
 };
 
-const chkDescargar = document.getElementById("descargar");
-chrome.storage.local.get("config").then(({ config = { descargar: true } }) => {
-    chkDescargar.checked = config.descargar;
+chkDescargar.onchange = () =>
+    chrome.storage.local.set({ config: { descargar: chkDescargar.checked } });
+
+document.getElementById("limpiar").onclick = () => {
+    if(confirm("¿Borrar todos los artistas e imagenes guardados?")) escribir({});
+};
+
+document.getElementById("exportar").onclick = () =>
+    chrome.runtime.sendMessage({ tipo: "exportar" });
+
+document.getElementById("pestana").onclick = () =>
+    chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?pagina=1") });
+
+//Si cambian los datos (p. ej. das Me gusta en X con la pestaña abierta), se redibuja solo
+chrome.storage.onChanged.addListener((cambios, area) => {
+    if (area === "local" && cambios[KEY]) render();
 });
-chkDescargar.onchange = () => chrome.storage.local.set({ config: { descargar: chkDescargar.checked } });
+
+//Arranque: restaura el orden y la opcion de descarga, y recién entonces dibuja
+chrome.storage.local
+.get(["orden", "config"])
+.then(({ orden = "reciente", config = { descargar: true } }) => {
+    selOrden.value = orden;
+    chkDescargar.checked = config.descargar;
+    render();
+});
