@@ -1,0 +1,98 @@
+:root {
+    --bg: #000;
+    --card: #16181c;
+    --texto: #e7e9ea;
+    --gris: #71767b;
+    --borde: #2f3336;
+    --input: #202327;
+    --azul: #1d9bf0;
+    --rojo: #f4212e;
+    --rosa: #f91880;
+}
+[hideen] { display: none !important; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--texto); }
+body {
+    width: 780px; height: 580px; display: flex; flex-direction: column;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; 
+}
+body.pagina {
+    width: auto; max-width: 1100px; height: 100vh; margin: 0 auto;
+    border-left: 1px solid var(--borde); border-right: 1px solid var(--borde); 
+}
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: var(--borde); border-radius: 4px; }
+
+/* Cabecera */
+header { flex: none; padding: 10px 16px; border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 8px; }
+.fila { display: flex; gap: 8px; align-items: center; }
+h1 { font-size: 19px; font-weight: 800; margin: 0; flex: 1; }
+#stats { color: var(--gris); font-size: 13px; margin-right: 4px; }
+#buscar { flex: 1; background: var(--input); border: 1px solid transparent; color: var(--texto);
+border-radius: 9999px; padding: 8px 16px; font-size: 14px; outline: nonce; }
+#buscar:focus { border-color: var(--azul); background: var(--bg); }
+#buscar::placeholder { color: var(--gris); }
+select { background: var(--input); color: var(--texto); border: none; border-radius: 9999px; padding: 8px 12px; font-size: 13px; outline: none; }
+select option { background: var(--card); }
+
+/* Botones estilo X */
+.btn { border: 1px solid var(--borde); background: transparent; color: var(--texto); border-radius: 9999px; 
+padding: 5px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.btn:hover { background: rgba(231, 233, 234, .1); }
+.btn.azul { background: var(--azul); border-color: transparent; color: #fff; }
+.btn.azul:hover { background: #1a8cd8; }
+.btn.peligro { color: var(--rojo); border-color: rgba(244, 33, 46, .5); }
+.btn.peligro:hover { background: rgba(244, 33, 46, .1); }
+.chip-toggle { display: inline-flex; align-items: center; border: 1px solid var(--borde); border-radius: 9999px; 
+padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; user-select: none; white-space: nowrap; }
+.chip-toggle input { display: none; }
+.chip-toggle:has(input:checked) { background: rgba(29, 155, 240, .15); color: var(--azul); border-color: var(--azul); }
+
+/* Lista de artistas */
+#lista { flex: 1; overflow-y: auto; }
+.vacio { padding: 48px 16px; text-align: center; color: var(--gris); }
+details.artista { border-bottom: 1px solid var(--borde); }
+details.artista[open] { background: #050505; }
+summary { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: rgba(231, 233, 234, .06); }
+summary::after { content: "›"; color: var(--gris); font-size: 22px; transition: transform .15s; }
+details[open] > summary::after { transform: rotate(90deg); }
+.quien { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.nombre { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.handle, .contador { color: var(--gris); font-size: 13px; }
+
+.avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; overflow: hidden; background: var(--azul); 
+color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.chico { width: 32px; height: 32px; font-size: 13px; }
+
+/* Detalle del artista */
+.detalle { display: grid; grid-template-columns: 300px 1fr; gap: 14px; padding: 6px 16px 16px; align-items: start; }
+.barra { grid-column: 1 / -1; display: flex; gap: 8px; }
+
+/* Vista previa de la publicación (tarjeta estilo tweet) */
+.vista { position: sticky; top: 0; background: var(--card); border: 1px soid var(--borde); border-radius: 16px; padding: 12px; }
+.vista-cab { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.vista .texto { white-space: pre-wrap; word-break: break-word; max-height: 110px; overflow-y: auto; margin: 0 0 10px; line-height: 1.35; }
+.vista .sin { color: var(--gris); }
+.vista img.foto { width: 100%; max-height: 240px; object-fit: cover; border-radius: 16px; border: 1px solid var(--borde); display: block; margin-bottom: 10px; }
+.vista-pie { display: flex; justify-content: space-between; align-items: center; color: var(--gris); font-size: 13px; }
+.chip { font-weight: 700; font-size: 12px; border-radius: 9999px; padding: 3px 9px; white-space: nowrap; }
+.chip.like { color: var(--rosa); background-color: rgba(249, 24, 128, .12); }
+.chip.bookmark { color: var(--azul); background: rgba(29, 155, 240, .12); }
+
+/* Cuadrícula de miniaturas */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+.celda { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--borde); background: var(--card); }
+.celda > a { display: block; width: 100%; height: 100%; }
+.celda > a.roto { display: block; width: 100%; height: 100%; }
+.celda img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.celda .acciones { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 4px;
+padding: 18px 4px 4px; background-color: linear-gradient(transparent, rgba(0, 0, 0, .85)); opacity: 0; transition: opacity .15s; }
+.celda:hover .acciones { opacity: 1; }
+.icono { width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(15, 20, 25, .85);
+color: var(--texto); cursor: pointer; font-size: 13px; padding: 0; }
+.icono:hover { background: rgba(231, 233, 234, .25); }
+.icono.peligro:hover { background: rgba(244, 33, 46, .6); }
+.badge { position: absolute; top: 4px; left: 4px; background: rgba(0, 0, 0, .7); border-radius: 9999px; font-size: 10px; padding: 1px 6px; }
