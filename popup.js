@@ -53,6 +53,7 @@ function avatar(artista, chico = false) {
     const caja = el("div", chico ? "avatar chico" : "avatar");
     const inicial = () => (caja.textContent = artista.handle[0].toUpperCase());
     if (artista.avatar) {
+        const img = el("img");
         img.src = artista.avatar;
         img.alt = "";
         img.onerror = () => {
@@ -190,7 +191,7 @@ async function render() {
             enlace.target = "_blank";
             enlace.onmouseenter = () => pintarVista(vista, artista, img);
             const imagen = el("img");
-            imagen.src = urlMiniatura(img.url);
+            imagen.src = urlMiniatura(img);
             imagen.loading = "lazy";
             imagen.alt = "Vista previa";
             imagen.onerror = () => {
@@ -262,8 +263,7 @@ chrome.storage.onChanged.addListener((cambios, area) => {
 });
 
 //Arranque: restaura el orden y la opcion de descarga, y recién entonces dibuja
-chrome.storage.local
-.get(["orden", "config"])
+chrome.storage.local.get(["orden", "config"])
 .then(({ orden = "reciente", config = { descargar: true } }) => {
     selOrden.value = orden;
     chkDescargar.checked = config.descargar;
