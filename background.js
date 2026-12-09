@@ -1,9 +1,19 @@
 const KEY = "artistas";
+const DIRECTORIO = "X-Imagenes"; //Subcarpeta dentro de tu carpeta de descargas
+const HOSTS_PERMITIDOS = ["pbs.twimg.com", "video.twimg.com"];
 
-//Cola para que las escrituras se hagan una por una y no se pisen entre sí.
+//Cola para que las escrituras se hagam una por una y no se pisen entre sí
 let cola = Promise.resolve();
 
-const DIRECTORIO = "X-Imagenes"; //Subcarpeta dentro de tu carpeta de descargas.
+//Los mensajes vienen de una página web: solo se aceptan URLs de los servidores de medios de X
+function urlPermitida(url) {
+    try {
+        const u = new URL(url);
+        return u.protocol === "https:" && HOSTS_PERMITIDOS.includes(u.hostname);
+    } catch {
+        return false;
+    }
+}
 
 async function obtenerConfig() {
     const { config = { descargar: true } } = await chrome.storage.local.get("config");
@@ -20,42 +30,47 @@ async function descargar(url, handle, tweetId, indice) {
     try {
         await chrome.downloads.download({
             url,
-            filename: archivo,    //ruta relativa a la carpeta de descargas
-            conflictAction: "uniquify",   //si existe agrega (1), (2)...
+            filename: archivo, //ruta relativa a la carpeta de descargas
+            conflictAction: "uniquify", //Si existe, agrega (1), (2)...
             saveAs: false
         });
         return archivo;
     } catch (e) {
-        console.error("Descarga fallida", e);
+        console.error("Descarga fallida: ", e);
         return null;
     }
 }
 
-async function guardar({ handle, nombre, avatar, texto, tweetId, tweetUrl, imagenes, accion }) {
+async function guardar({ handle, nombre, avatar, texto, tweetId, tweetUrl, medios, accion }) {
     const { [KEY]: artistas = {} } = await chrome.storage.local.get(KEY);
     const config = await obtenerConfig();
 
     const id = handle.toLowerCase();
-    const artista = artistas[id] || { handle, nombre, imagenes: [] };
+    const artista = artistas[id] || { handle, nombre, imagenes: [] }; //"imagenes" guarda tambien GIFs y videos
     artista.nombre = nombre; //Por si el artista cambió su nombre visible
-    if (avatar) artista.avatar = avatar;
+    if (avatar && urlPermitida(avatar)) artista.avatar = avatar;
 
-    for (const [i, url] of imagenes.entries()) {
-        const mediaId = new URL(url).pathname; //identifica la imagen sin parámetros
-        const existente = artista.imagenes.find((x) => x.id === mediaId);
+    for (const [i, medio] of medios.entries()) {
+        if (!urlPermitida(medio.url)) continue;
+        const poster = medio.poster && urlPermitida(medio.poster) ? medio.poster : "";
+
+        const existente = artista.imagenes.find((x) => x.id === medio.id);
         if (existente) {
-            if (!existente.texto && texto) existente.texto = texto; //completa guardados antiguos
+            if (!existente.texto && texto) existente.texto = texto; //Completa guardados antiguos
             if (!existente.archivo && config.descargar) {
-                existente.archivo = await descargar(url, handle, tweetId, i);
+                existente.archivo = await descargar(medio.url, handle, tweetId, i);
             }
-            continue; //evita duplicados
+            continue; //Evita duplicados
         }
-        const archivo = config.descargar ? await descargar(url, handle, tweetId, i) : null;
+
+        const archivo = config.descargar ? await descargar(medio.url, handle, tweetId, i) : null;
         artista.imagenes.unshift({
-            id: mediaId,
-            url,
+            id: medio.id,
+            tipo: medio.tipo, //"imagen" | "gif" | "video"
+            url: medio.url,
+            poster,
             texto,
-            archivo, //ruta relativa donde se descargo (o null).
+            archivo,
             tweetUrl,
             tweetId,
             accion,
@@ -68,8 +83,19 @@ async function guardar({ handle, nombre, avatar, texto, tweetId, tweetUrl, image
     await chrome.storage.local.set({ [KEY]: artistas });
 }
 
+async function exportar() {
+    const { [KEY]: artistas = {} } = await chrome.storage.local.get(KEY);
+    const json = JSON.stringify(artistas, null, 2);
+    await chrome.downloads.download({
+        url: "data:application/json;charset=utf-8," + encodeURIComponent(json),
+        filename: "x-imagenes-respaldo.json",
+        saveAs: true
+    });
+}
+
 chrome.runtime.onMessage.addListener((msg) => {
     if (msg.tipo === "guardar") {
         cola = cola.then(() => guardar(msg)).catch(console.error);
     }
+    if (msg.tipo === "exportar") exportar();
 });
