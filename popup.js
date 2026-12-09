@@ -28,6 +28,9 @@ const miniatura = (url, tam = "small") => {
     return u.toString();
 };
 
+//Miniatura de un medio: el poster si es GIF/video; si es imagen, la version reducida
+const urlMiniatura = (m, tam = "small") => m.poster || miniatura(m.url, tam);
+
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 //Crea un elemento con clase y texto (el texto va con textContent, nunca como HTML)
@@ -69,6 +72,26 @@ function bloqueNombre(artista) {
     return quien;
 }
 
+//Elemento grande de la vista previa: <video> para GIFs y videos, <img> para imágenes
+function elementoMedia(m) {
+    if (m.tipo === "gif" || m.tipo === "video") {
+        const v = el("video", "foto");
+        v.src = m.url;
+        v.poster = m.poster || "";
+        v.playsInline = true;
+        v.preload = "metadata";
+        v.controls = m.tipo === "video";
+        v.muted = m.tipo === "gif";
+        v.loop = m.tipo === "gif";
+        v.autoplay = m.tipo === "gif";
+        return v;
+    }
+    const foto = el("img", "foto");
+    foto.src = miniatura(m.url, "medium");
+    foto.alt = "Imagen de la publicación";
+    return foto;
+}
+
 //Dibuja la "vista previa de la publicacion" a partir de los datos guardados
 function pintarVista(panel, artista, img) {
     panel.innerHTML = "";
@@ -83,9 +106,7 @@ function pintarVista(panel, artista, img) {
 
     const texto = el("p", img.texto ? "texto" : "texto sin", img.texto || "(Sin texto guardado)");
 
-    const foto = el("img", "foto");
-    foto.src = miniatura(img.url, "medium");
-    foto.alt = "Imagen de la publicación";
+    const foto = elementoMedia(img);
 
     const fecha = new Date(img.fecha).toLocaleDateString("es", {
         day: "numeric",
@@ -118,7 +139,7 @@ async function render() {
 
     const total = Object.keys(artistas).length;
     const totalImg = Object.values(artistas).reduce((suma, a) => suma + a.imagenes.length, 0);
-    stats.textContent = `${plural(total, "artista", "artistas")} · ${plural(totalImg, "imagen", "imágenes")}`;
+    stats.textContent = `${plural(total, "artista", "artistas")} · ${plural(totalImg, "medio", "medios")}`;
     
     const comparar = ORDENES[selOrden.value] || ORDENES.reciente;
     const ids = Object.keys(artistas)
@@ -139,7 +160,7 @@ async function render() {
         det.ontoggle = () => (det.open ? abiertos.add(id) : abiertos.delete(id));
 
         const sum = el("summary");
-        sum.append(avatar(artista), bloqueNombre(artista), el("span", "contador", plural(n, "imagen", "imágenes")));
+        sum.append(avatar(artista), bloqueNombre(artista), el("span", "contador", plural(n, "medio", "medios")));
 
         const detalle = el("div", "detalle");
 
@@ -149,7 +170,7 @@ async function render() {
             btn(
                 "Borrar artista",
                 async () => {
-                    if (!confirm(`¿Quitar a @${artista.handle} y sus ${n} imágenes de la lista?`)) return;
+                    if (!confirm(`¿Quitar a @${artista.handle} y sus ${n} elementos de la lista?`)) return;
                     delete artistas[id];
                     await escribir(artistas);
                 },
@@ -169,7 +190,7 @@ async function render() {
             enlace.target = "_blank";
             enlace.onmouseenter = () => pintarVista(vista, artista, img);
             const imagen = el("img");
-            imagen.src = miniatura(img.url);
+            imagen.src = urlMiniatura(img.url);
             imagen.loading = "lazy";
             imagen.alt = "Vista previa";
             imagen.onerror = () => {
@@ -202,6 +223,9 @@ async function render() {
 
             celda.append(enlace, acciones);
             if (img.archivo) celda.append(el("span", "badge", "⬇")); //Ya descargada
+            if (img.tipo === "gif" || img.tipo === "video") {
+                celda.append(el("span", "tipo", img.tipo === "gif" ? "GIF" : "▶ Video"));
+            }
             grid.append(celda);
         });
 
