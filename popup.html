@@ -1,34 +1,34 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <title>Galería de artistas</title>
-    <link rel="stylesheet" href="popup.css">
+  <meta charset="UTF-8">
+  <title>Galería de artistas</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <header>
-        <div class="fila">
-            <h1>Galería de artistas</h1>
-            <span id="stats"></span>
-            <button class="btn" id="exportar">Exportar</button>
-            <button class="btn" id="pestana">Abrir en pestaña</button>
-            <button class="btn peligro" id="limpiar">Borrar todo</button>
-        </div>
-        <div class="fila">
-            <input id="buscar" type="search" placeholder="Buscar artista">
-            <select id="orden" title="Ordenar por">
-                <option value="reciente">Más recientes</option>
-                <option value="antiguo">Más antiguo</option>
-                <option value="nombre-asc">Nombre (A-Z)</option>
-                <option value="nombre-desc">Nombre (Z-A)</option>
-                <option value="handle-asc">Usuario @ (A-Z)</option>
-                <option value="cantidad-desc">Más imágenes primero</option>
-                <option value="cantidad-asc">Menos imágenes primero</option>
-            </select>
-            <label class="chip-toggle"><input type="checkbox" id="descargar">⬇ Descargar al guardar</label>
-        </div>
-    </header>
-    <main id="lista"></main>
-    <script src="popup.js"></script>
+  <header>
+    <div class="fila">
+      <h1>Galería de artistas</h1>
+      <span id="stats"></span>
+      <button class="btn" id="exportar">Exportar</button>
+      <button class="btn" id="pestana">Abrir en pestaña</button>
+      <button class="btn peligro" id="limpiar">Borrar todo</button>
+    </div>
+    <div class="fila">
+      <input id="buscar" type="search" placeholder="Buscar artista">
+      <select id="orden" title="Ordenar por">
+        <option value="reciente">Más reciente</option>
+        <option value="antiguo">Más antiguo</option>
+        <option value="nombre-asc">Nombre (A-Z)</option>
+        <option value="nombre-desc">Nombre (Z-A)</option>
+        <option value="handle-asc">Usuario @ (A-Z)</option>
+        <option value="cantidad-desc">Más imágenes primero</option>
+        <option value="cantidad-asc">Menos imágenes primero</option>
+      </select>
+      <label class="chip-toggle"><input type="checkbox" id="descargar">⬇ Descargar al guardar</label>
+    </div>
+  </header>
+  <main id="lista"></main>
+  <script src="popup.js"></script>
 </body>
 </html>
